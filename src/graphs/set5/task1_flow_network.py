@@ -275,9 +275,15 @@ def draw_flow_network(adj, layers, title, flow=None, source_side=None):
     ax.axis("off")
     ax.margins(0.12)
     fig.suptitle(title, fontsize=14)
-    # Non-blocking, like the rest of the project: the menu returns immediately
-    plt.show(block=False)
-    plt.pause(0.1)
+
+
+def show_drawings():
+    """Show every open drawing and wait until the user closes them.
+    Blocking on purpose: with the macosx backend a non-blocking window stops responding
+    while the menu waits on input(), so closing it froze the program."""
+    if plt.get_fignums():
+        print("\nZamknij okna z rysunkami, aby kontynuować.")
+        plt.show()
 
 
 # ---------- demo ----------
@@ -314,3 +320,4 @@ def demo():
     adj, layers, title = chosen
     print_flow_network(adj, layers)
     draw_flow_network(adj, layers, title)
+    show_drawings()

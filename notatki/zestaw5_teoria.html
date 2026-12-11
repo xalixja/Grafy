@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Przepływy w sieciach</title>
+<style>
+:root{
+  --bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d6066;--card:#ffffff;--border:#e2ded5;--code:#f3f0e9;
+  --accent:#2f5fb3;--node:#f6d3da;--node-st:#ffe7a3;--green:#bfe7c3;--cur:#ffd257;
+  --arc:#3b78b8;--sat:#c62f3d;--empty:#a9a9a9;--back:#d9822b;--plain:#555;
+  --hl-path:rgba(245,185,30,.55);--hl-out:rgba(59,120,184,.30);--hl-in:rgba(217,130,43,.32);--hl-cut:rgba(198,47,61,.30);
+  --ok:#2e7d32;--bad:#c62828;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17181a;--fg:#e9e7e2;--muted:#a3a39e;--card:#202225;--border:#34363a;--code:#26282c;
+    --accent:#8db4f2;--node:#6b3b46;--node-st:#7a6524;--green:#2f6338;--cur:#a8841c;
+    --arc:#6fa6e0;--sat:#ff6b75;--empty:#6c6c6c;--back:#f0a050;--plain:#bbb;
+    --hl-path:rgba(245,185,30,.40);--hl-out:rgba(111,166,224,.30);--hl-in:rgba(240,160,80,.30);--hl-cut:rgba(255,107,117,.30);
+    --ok:#7bc47f;--bad:#ff8a80;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17181a;--fg:#e9e7e2;--muted:#a3a39e;--card:#202225;--border:#34363a;--code:#26282c;
+  --accent:#8db4f2;--node:#6b3b46;--node-st:#7a6524;--green:#2f6338;--cur:#a8841c;
+  --arc:#6fa6e0;--sat:#ff6b75;--empty:#6c6c6c;--back:#f0a050;--plain:#bbb;
+  --hl-path:rgba(245,185,30,.40);--hl-out:rgba(111,166,224,.30);--hl-in:rgba(240,160,80,.30);--hl-cut:rgba(255,107,117,.30);
+  --ok:#7bc47f;--bad:#ff8a80;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:1.9rem;line-height:1.2;margin:.2em 0 .3em}
+h2{font-size:1.4rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:1px solid var(--border)}
+h2 .num{color:var(--accent);margin-right:.35em}
+h3{font-size:1.08rem;margin:1.5em 0 .4em}
+p,li{max-width:72ch}
+a{color:var(--accent)}
+code,pre,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+code{background:var(--code);padding:.08em .35em;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.45;margin:.6em 0}
+pre code{background:none;padding:0}
+.lead{color:var(--muted);font-size:1.05rem}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 8px}
+nav.toc a{font-size:.88rem;text-decoration:none;border:1px solid var(--border);background:var(--card);padding:3px 10px;border-radius:999px;color:var(--fg)}
+nav.toc a:hover{border-color:var(--accent)}
+.box{border:1px solid var(--border);background:var(--card);border-radius:10px;padding:12px 16px;margin:14px 0}
+.tldr{border-left:4px solid var(--accent)}
+.tldr::before{content:"W skrócie";display:block;font-weight:600;font-size:.8rem;color:var(--accent);margin-bottom:2px}
+.warn{border-left:4px solid var(--back)}
+.warn::before{content:"Uwaga";display:block;font-weight:600;font-size:.8rem;color:var(--back);margin-bottom:2px}
+.box p:first-of-type{margin-top:0}.box p:last-child{margin-bottom:0}
+.demo{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px;margin:16px 0}
+.demo-title{font-weight:600;font-size:.92rem;margin:0 0 8px;color:var(--muted)}
+.demo svg{width:100%;height:auto;display:block;max-height:460px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button,select{font:inherit;font-size:.9rem;padding:5px 12px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--fg);cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
+input[type=range]{width:200px}
+.info{font-size:.94rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:8px}
+.info ul{margin:.3em 0;padding-left:1.2em}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--muted);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;background:var(--c)}
+.legend span.dot::before{width:11px;height:11px;border-radius:50%}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;font-size:.9rem;margin:8px 0;width:100%}
+th,td{border:1px solid var(--border);padding:4px 8px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+tr.now td{background:var(--hl-path)}
+.tablewrap{overflow-x:auto}
+details{border:1px solid var(--border);background:var(--card);border-radius:8px;padding:8px 14px;margin:8px 0}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:6px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.twocol{grid-template-columns:1fr}h1{font-size:1.5rem}}
+.themebtn{position:fixed;top:10px;right:10px;font-size:.8rem;padding:3px 9px;z-index:5}
+/* svg */
+.e{fill:none;stroke-width:2}
+.e-arc{stroke:var(--arc)}.e-sat{stroke:var(--sat)}.e-empty{stroke:var(--empty)}
+.e-resf{stroke:var(--arc)}.e-resb{stroke:var(--back);stroke-dasharray:6 4}
+.e-plain{stroke:var(--plain)}.e-dim{stroke:var(--empty);opacity:.45}
+.e-new{stroke:var(--back);stroke-width:2.6}
+.mk-arc,.mk-resf{fill:var(--arc)}.mk-sat{fill:var(--sat)}.mk-empty{fill:var(--empty)}
+.mk-resb,.mk-new{fill:var(--back)}.mk-plain{fill:var(--plain)}.mk-dim{fill:var(--empty);opacity:.45}
+.hl{fill:none;stroke-width:11;stroke-linecap:round}
+.hl-path{stroke:var(--hl-path)}.hl-out{stroke:var(--hl-out)}.hl-in{stroke:var(--hl-in)}.hl-cut{stroke:var(--hl-cut)}
+.elab{font-size:13px;fill:var(--fg);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round;font-weight:600}
+.n circle{fill:var(--node);stroke:var(--fg);stroke-width:1.2}
+.n.st circle{fill:var(--node-st)}
+.n.green circle{fill:var(--green)}
+.n.cur circle{fill:var(--cur);stroke-width:2.5}
+.n.queued circle{stroke:var(--accent);stroke-width:3}
+.n.sel circle{stroke:var(--accent);stroke-width:3.5}
+.n text{font-size:15px;font-weight:600;fill:var(--fg);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.n.click{cursor:pointer}
+.layerlab{font-size:12px;fill:var(--muted);text-anchor:middle}
+.layerbg{fill:var(--code);opacity:.6}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="markers"></defs></svg>
+<button class="themebtn" id="themebtn" type="button">jasny / ciemny</button>
+<main>
+
+<h1>Zestaw 5 – przepływy w sieciach</h1>
+<p class="lead">Notatka do zadań 1 i 2: co to jest sieć przepływowa, jak ją losujemy i jak algorytm Edmondsa-Karpa liczy maksymalny przepływ. Od zera, łącznie z podstawami z wcześniejszych zestawów.</p>
+
+<nav class="toc">
+  <a href="#s1">1. Graf skierowany</a><a href="#s2">2. Jak trzymamy graf w kodzie</a><a href="#s3">3. BFS</a>
+  <a href="#s4">4. Sieć przepływowa (zad. 1)</a><a href="#s5">5. Przepływ</a><a href="#s6">6. Sieć residualna</a>
+  <a href="#s7">7. Edmonds-Karp (zad. 2)</a><a href="#s8">8. Przekrój</a><a href="#s9">9. Mapa kodu</a><a href="#s10">10. Pytania</a>
+</nav>
+
+<div class="box">
+<p><b>Uruchomienie z terminala:</b></p>
+<pre><code>uv run python -m graphs 5 1   # zad. 1: losowa sieć przepływowa + rysunek
+uv run python -m graphs 5 2   # zad. 2: maksymalny przepływ krok po kroku</code></pre>
+<p>Program pyta o sieć: <kbd>Enter</kbd> = losowa (podajesz N), <kbd>p</kbd> = przykład ze slajdów (N = 2), <kbd>w</kbd> = przykładowe wejście z <code>input_5</code> (N = 3). Te same trzy sieci są w demach poniżej.</p>
+</div>
+
+<!-- ============ 1 ============ -->
+<h2 id="s1"><span class="num">1.</span>Graf i graf skierowany</h2>
+<p><b>Graf</b> to kropki i kreski. Kropki to <b>wierzchołki</b>, kreski to <b>krawędzie</b>. Krawędź łączy dwa wierzchołki.</p>
+<ul>
+  <li><b>Graf nieskierowany</b>: krawędź {u, v} działa w obie strony, jak ulica dwukierunkowa. Zestawy 1–2 były na takich grafach.</li>
+  <li><b>Graf skierowany</b> (inaczej <b>digraf</b>, zestaw 4): każda krawędź ma kierunek i rysujemy ją jako strzałkę. Taką krawędź nazywamy <b>łukiem</b> i piszemy <code>u → v</code>. To ulica jednokierunkowa: z <code>u → v</code> <i>nie wynika</i>, że jest <code>v → u</code>.</li>
+  <li><b>Stopień wyjściowy</b> deg⁺(v) to liczba łuków wychodzących z v. <b>Stopień wejściowy</b> deg⁻(v) to liczba łuków wchodzących do v.</li>
+  <li><b>Waga</b> to liczba przypisana łukowi (np. długość drogi). W zestawie 5 wagą jest <b>przepustowość</b>: ile maksymalnie może przepłynąć łukiem.</li>
+  <li><b>Ścieżka</b> to ciąg wierzchołków, w którym z każdego do następnego prowadzi łuk, i to w dobrą stronę. Jej <b>długość</b> to liczba łuków.</li>
+</ul>
+
+<div class="demo">
+  <p class="demo-title">Demo: kliknij wierzchołek, a zobaczysz jego łuki i jego wiersz w reprezentacjach</p>
+  <div class="controls">
+    <label class="chk"><input type="checkbox" id="d1dir" checked> graf skierowany</label>
+  </div>
+  <svg id="d1svg"></svg>
+  <div class="legend"><span style="--c:var(--hl-out)">łuki wychodzące</span><span style="--c:var(--hl-in)">łuki wchodzące</span></div>
+  <div class="info" id="d1info"></div>
+</div>
+
+<!-- ============ 2 ============ -->
+<h2 id="s2"><span class="num">2.</span>Jak trzymamy graf w kodzie</h2>
+<p>Zestaw 5 używa reprezentacji z zestawu 4 (<code>set4/task1_digraphs.py</code>). To <b>lista sąsiedztwa ze słownikami</b>:</p>
+<pre><code>adj[u] = {v: c(u, v), ...}     # dla każdego łuku u → v zapisujemy jego wagę
+
+# przykład: łuki 1→2 (5), 1→3 (3), 2→3 (2)
+adj = [ {1: 5, 2: 3},   # wierzchołek 0 (wypisywany jako 1)
+        {2: 2},         # wierzchołek 1 (wypisywany jako 2)
+        {} ]            # wierzchołek 2 – nic nie wychodzi</code></pre>
+<ul>
+  <li>W środku programu wierzchołki są numerowane <b>od 0</b>. Na ekranie są wypisywane <b>od 1</b>, jak w treści zadań.</li>
+  <li><code>from_arcs(n, arcs)</code> buduje <code>adj</code> z listy trójek <code>(u, v, c)</code> numerowanych od 1.</li>
+  <li>Sprawdzenie, czy jest łuk u → v, to po prostu <code>v in adj[u]</code>. Z tego korzysta potem <code>augment</code> (sekcja 7).</li>
+  <li>W zestawie 5 źródło to wierzchołek <code>0</code>, ujście to <code>n-1</code>. <code>vertex_name</code> wypisuje je jako <b>s</b> i <b>t</b>, a resztę jako 2, 3, …</li>
+  <li><b>Macierz przepustowości</b> (<code>capacity_matrix</code>): <code>C[u][v] = c(u, v)</code>, a 0, gdy łuku nie ma. To zwykła macierz sąsiedztwa, tylko zamiast jedynek stoją wagi. Dla digrafu <b>nie jest symetryczna</b>.</li>
+  <li>Zestaw 4 ma jeszcze <b>macierz incydencji</b>: wiersz to wierzchołek, kolumna to łuk, −1 w wierszu początku łuku, +1 w wierszu końca. W zestawie 5 jej nie używamy.</li>
+</ul>
+
+<!-- ============ 3 ============ -->
+<h2 id="s3"><span class="num">3.</span>BFS – przeszukiwanie wszerz</h2>
+<div class="box tldr"><p>BFS rozchodzi się od startu „falami”: najpierw sąsiedzi, potem sąsiedzi sąsiadów itd. Dzięki temu pierwsza znaleziona droga do celu jest <b>najkrótsza</b>, czyli ma najmniej łuków. To serce zadania 2.</p></div>
+<p>Jak działa:</p>
+<ol>
+  <li>Wkładamy start <code>s</code> do <b>kolejki</b> (FIFO: kto pierwszy wszedł, pierwszy wychodzi) i oznaczamy go jako odwiedzony.</li>
+  <li>Wyjmujemy wierzchołek <code>u</code> z przodu kolejki.</li>
+  <li>Każdego jeszcze nieodwiedzonego sąsiada <code>v</code> oznaczamy, zapisujemy <code>parent[v] = u</code> (skąd przyszliśmy) i wkładamy na koniec kolejki.</li>
+  <li>Powtarzamy, aż kolejka będzie pusta.</li>
+  <li>Ścieżkę do <code>t</code> odtwarzamy od tyłu: <code>t → parent[t] → parent[parent[t]] → … → s</code>, a potem ją odwracamy.</li>
+</ol>
+<p><b>Porównanie z DFS</b> (zestaw 2: składowe, Euler, Hamilton): DFS używa stosu albo rekurencji i idzie najpierw w głąb. Też coś znajdzie, ale jego ścieżka nie musi być najkrótsza. Złożoność BFS: O(V + E), czyli każdy wierzchołek i każdy łuk oglądamy raz.</p>
+<p>W kodzie: <code>bfs_shortest_path(cf, s, t)</code>. Sąsiadów przegląda w kolejności rosnącej (<code>sorted(cf[u])</code>), więc wynik jest zawsze ten sam. Zwraca ścieżkę (albo <code>None</code>) i zbiór wszystkich wierzchołków, do których doszedł. Ten zbiór przyda się w sekcji 8.</p>
+
+<div class="demo">
+  <p class="demo-title">Demo: BFS z s na sieci ze slajdów (kierunki łuków się liczą, wagi na razie nie)</p>
+  <div class="controls">
+    <button id="bfsPrev" type="button">◀ Wstecz</button>
+    <button id="bfsNext" type="button" class="primary">Dalej ▶</button>
+    <button id="bfsReset" type="button">Od nowa</button>
+  </div>
+  <svg id="bfssvg"></svg>
+  <div class="legend"><span class="dot" style="--c:var(--cur)">właśnie wyjęty z kolejki</span><span class="dot" style="--c:var(--green)">odwiedzony</span><span style="--c:var(--hl-out)">parent → dziecko</span><span style="--c:var(--hl-path)">znaleziona ścieżka</span></div>
+  <div class="info" id="bfsinfo"></div>
+</div>
+
+<!-- ============ 4 ============ -->
+<h2 id="s4"><span class="num">4.</span>Sieć przepływowa i zadanie 1</h2>
+<div class="box tldr"><p>Sieć przepływowa to digraf z jednym <b>źródłem s</b> i jednym <b>ujściem t</b>. Każdy łuk ma <b>przepustowość</b> c(u, v) &gt; 0. Wyobraź sobie rury: s to kran, t to odpływ, a c to grubość rury, czyli ile wody na sekundę się zmieści.</p></div>
+<p>Założenia w naszym zadaniu (komentarz na górze <code>task1_flow_network.py</code>):</p>
+<ul>
+  <li>Do <b>s</b> nic nie wchodzi, z <b>t</b> nic nie wychodzi.</li>
+  <li>Dwa wierzchołki łączy <b>co najwyżej jeden łuk</b>. Nie ma par <code>u → v</code> razem z <code>v → u</code>. Dzięki temu w sekcji 7 łatwo odróżnić łuk „w przód” od „wstecznego”.</li>
+  <li>Sieć jest <b>warstwowa</b>: warstwa 0 = {s}, potem N warstw pośrednich, na końcu warstwa {t}.</li>
+</ul>
+
+<h3>Jak <code>random_flow_network(N)</code> losuje sieć (4 etapy)</h3>
+<ol>
+  <li><code>random_layers(N)</code>: każda z N warstw pośrednich dostaje losowo od 2 do N wierzchołków. Numerujemy je kolejno.</li>
+  <li><code>connect_layers</code>: (a) każdy wierzchołek warstwy i dostaje łuk do losowego wierzchołka warstwy i+1. (b) Każdy wierzchołek warstwy i+1, do którego jeszcze nic nie wchodzi, dostaje łuk od losowego wierzchołka warstwy i. W efekcie każdy wierzchołek ma wejście i wyjście, więc <b>leży na jakiejś ścieżce s → t</b>.</li>
+  <li><code>add_random_arcs(adj, 2N)</code>: dokładamy 2N losowych łuków w dowolną stronę, także w obrębie warstwy i „do tyłu”. Warunki: nie do s, nie z t, bez dubla i bez pary u→v / v→u. Kandydatów liczymy od nowa po każdym dodanym łuku, bo nowy łuk u→v blokuje też v→u. Jeśli kandydaci się skończą, program wypisuje ostrzeżenie.</li>
+  <li>Każdy łuk dostaje losową przepustowość od 1 do 10 (<code>MIN_CAPACITY, MAX_CAPACITY</code>).</li>
+</ol>
+<p>Na rysunku x = numer warstwy, a wierzchołki jednej warstwy stoją jeden pod drugim (<code>layer_positions</code>). Łuki między sąsiednimi warstwami są proste. Pozostałe są wygięte (<code>arc3,rad=0.3</code>), żeby nie przechodziły przez wierzchołki.</p>
+
+<div class="demo">
+  <p class="demo-title">Demo: generator z zadania 1, etap po etapie (ta sama logika co w Pythonie)</p>
+  <div class="controls">
+    <label>N = <select id="genN"><option>2</option><option selected>3</option><option>4</option></select></label>
+    <button id="genNew" type="button">Losuj nową sieć</button>
+    <button id="genPrev" type="button">◀ Etap</button>
+    <button id="genNext" type="button" class="primary">Etap ▶</button>
+    <button id="genToEK" type="button">Policz max przepływ (zad. 2) ↓</button>
+  </div>
+  <svg id="gensvg"></svg>
+  <div class="legend"><span style="--c:var(--plain)">łuki między warstwami</span><span style="--c:var(--back)">dodatkowe 2N łuków</span><span style="--c:var(--arc)">łuk z przepustowością</span></div>
+  <div class="info" id="geninfo"></div>
+  <details><summary>Co wypisze program (lista sąsiedztwa i macierz przepustowości)</summary><pre id="genout"></pre></details>
+</div>
+
+<!-- ============ 5 ============ -->
+<h2 id="s5"><span class="num">5.</span>Przepływ</h2>
+<p><b>Przepływ</b> f mówi, ile <i>naprawdę</i> płynie każdym łukiem. Przepustowość c to limit, a f to faktyczna ilość. Na rysunkach piszemy <b>f/c</b>, np. <code>3/10</code> znaczy: płynie 3, mieści się 10.</p>
+<p>Żeby f był poprawnym przepływem, muszą zachodzić dwa warunki (w kodzie sprawdza je <code>check_flow</code>):</p>
+<ol>
+  <li><b>Warunek przepustowości</b>: <code>0 ≤ f(u,v) ≤ c(u,v)</code>. Rura nie przepuści więcej, niż się w niej mieści.</li>
+  <li><b>Warunek zachowania przepływu</b>: dla każdego wierzchołka oprócz s i t <i>suma wpływająca = suma wypływająca</i>. Woda w środku nie znika i nie przybywa.</li>
+</ol>
+<p><b>Wartość przepływu</b> |f| to suma tego, co wypływa z s (<code>flow_value</code>). Do s nic nie wchodzi, a w środku nic nie ginie, więc to samo dopływa do t. Łuk z f = c jest <b>nasycony</b> (czerwony na rysunku). <b>Zadanie 2: znaleźć przepływ o największym |f|.</b></p>
+<p>W kodzie przepływ ma ten sam kształt co <code>adj</code>: <code>flow[u][v] = f(u, v)</code> dla każdego łuku u → v.</p>
+
+<!-- ============ 6 ============ -->
+<h2 id="s6"><span class="num">6.</span>Sieć residualna G<sub>f</sub></h2>
+<div class="box tldr"><p>Sieć residualna (resztowa) odpowiada na pytanie: <b>o ile jeszcze mogę zmienić przepływ i w którą stronę?</b> Z łuku u→v z przepływem f/c robimy dwa łuki: <b>u→v o wartości c − f</b> (ile jeszcze można dosłać) i <b>v→u o wartości f</b> (ile można <i>cofnąć</i>). Łuki z wartością 0 wyrzucamy.</p></div>
+
+<div class="demo">
+  <p class="demo-title">Demo: jeden łuk u → v o przepustowości 10. Przesuń suwak przepływu f.</p>
+  <div class="controls"><label>f = <input type="range" id="resf" min="0" max="10" value="3"> <b id="resfval">3</b></label></div>
+  <div class="twocol">
+    <div><p class="demo-title">Sieć G (f/c)</p><svg id="resG"></svg></div>
+    <div><p class="demo-title">Sieć residualna G<sub>f</sub> (c<sub>f</sub>)</p><svg id="resGf"></svg></div>
+  </div>
+  <div class="legend"><span style="--c:var(--arc)">c − f: można dosłać</span><span class="dash" style="--c:var(--back)">f: można cofnąć (łuk wsteczny)</span></div>
+</div>
+
+<h3>Po co cofać przepływ?</h3>
+<p>Algorytm wybiera ścieżki po kolei i nie wie, co będzie dalej. Czasem wcześniejsza ścieżka zajmie łuk, który później okazuje się potrzebny innej ścieżce. Łuk wsteczny pozwala tę decyzję <b>częściowo odkręcić</b>: nowa ścieżka „odbiera” część starego przepływu i kieruje go inną drogą. W sumie przez sieć płynie więcej, a oba warunki z sekcji 5 dalej są spełnione.</p>
+<p>Konkretny przykład: sieć <code>input_5</code>, krok 6. Ścieżka to <span class="mono">s → 4 → 5 → 2 → 3 → 7 → 8 → t</span>, a fragment <span class="mono">5 → 2</span> to łuk <b>wsteczny</b>. W G jest łuk 2 → 5 z przepływem 5, więc algorytm <b>zmniejsza f(2→5) o 5</b>. Te 5 jednostek z wierzchołka 2 idzie teraz przez 3 i 7, a do 5 przychodzi woda z 4.</p>
+<div class="controls"><button id="jumpCancel" type="button">Pokaż ten krok w symulatorze ↓</button></div>
+
+<p>W kodzie: <code>residual_network(adj, flow)</code> buduje słowniki <code>cf[u][v]</code> dokładnie według tej reguły i zostawia tylko wartości &gt; 0.</p>
+
+<!-- ============ 7 ============ -->
+<h2 id="s7"><span class="num">7.</span>Ford-Fulkerson z BFS = Edmonds-Karp (zadanie 2)</h2>
+<div class="box tldr"><p>Dopóki w sieci residualnej da się dojść z s do t, puszczamy tą drogą tyle, ile przepuści jej najwęższy łuk. Gdy się nie da, przepływ jest maksymalny. <b>Ford-Fulkerson</b> to ten ogólny pomysł. <b>Edmonds-Karp</b> to Ford-Fulkerson, w którym drogę szuka się BFS-em, czyli zawsze bierze się najkrótszą.</p></div>
+<pre><code>f(u,v) ← 0 dla każdego łuku
+powtarzaj:
+    zbuduj sieć residualną G_f                   # residual_network
+    p ← najkrótsza ścieżka s → t w G_f (BFS)     # bfs_shortest_path
+    jeśli p nie istnieje: KONIEC, f jest maksymalny
+    c_f(p) ← najmniejsze c_f na łukach p         # „wąskie gardło”
+    dla każdego łuku (u, v) na p:                 # augment
+        jeśli u → v jest łukiem G:  f(u,v) += c_f(p)    # dosyłamy
+        w przeciwnym razie:          f(v,u) −= c_f(p)    # cofamy (łuk wsteczny)</code></pre>
+<ul>
+  <li><b>Ścieżka powiększająca</b>: ścieżka s → t w G<sub>f</sub>. Każdy jej łuk ma c<sub>f</sub> &gt; 0, więc da się nią coś przepchnąć.</li>
+  <li><b>c<sub>f</sub>(p)</b>: najmniejsza wartość na ścieżce. Więcej się nie da, bo najwęższy łuk by nie przepuścił.</li>
+  <li><code>augment</code> rozpoznaje kierunek testem <code>v in adj[u]</code>. Jest taki łuk w G? To dosyłamy. Nie ma? To jest to łuk wsteczny i cofamy przepływ na <code>v → u</code>. Działa to tylko dlatego, że nie ma par u→v i v→u (sekcja 4).</li>
+  <li>Po każdym kroku |f| rośnie o c<sub>f</sub>(p) ≥ 1, bo przepustowości są całkowite. Nie może rosnąć w nieskończoność, bo ogranicza go przekrój z sekcji 8. Dlatego algorytm <b>na pewno się kończy</b>.</li>
+</ul>
+
+<div class="demo" id="ekdemo">
+  <p class="demo-title">Symulator Edmondsa-Karpa. Każdy krok ma dwie fazy: (1) G<sub>f</sub> + BFS, (2) powiększenie przepływu w G.</p>
+  <div class="controls">
+    <select id="ekNet">
+      <option value="slides">Przykład ze slajdów (p), N = 2</option>
+      <option value="input5">Wejście input_5 (w), N = 3</option>
+      <option value="gen" disabled>Sieć z generatora (sekcja 4)</option>
+    </select>
+    <button id="ekFirst" type="button">⏮</button>
+    <button id="ekPrev" type="button">◀ Wstecz</button>
+    <button id="ekNext" type="button" class="primary">Dalej ▶</button>
+    <button id="ekLast" type="button">⏭</button>
+    <span id="ekPos" class="mono" style="font-size:.85rem;color:var(--muted)"></span>
+  </div>
+  <svg id="eksvg"></svg>
+  <div class="legend" id="eklegend"></div>
+  <div class="info" id="ekinfo"></div>
+  <div class="info" id="eknode" style="display:none"></div>
+  <div class="tablewrap"><table id="ektable"></table></div>
+</div>
+
+<h3>Dlaczego BFS, a nie dowolna ścieżka?</h3>
+<p>Ford-Fulkerson z dowolnym wyborem ścieżki (np. DFS-em) działa, ale liczba kroków może zależeć od <i>wartości</i> przepustowości. Złośliwa sieć z łukami po 1000 może wymagać tysięcy kroków po 1. Przy liczbach niewymiernych może się nawet nie skończyć. BFS bierze najkrótsze ścieżki i wtedy liczba kroków jest ograniczona przez O(V·E), niezależnie od wartości c. Całość kosztuje <b>O(V·E²)</b>: O(V·E) kroków, każdy z BFS-em za O(E).</p>
+
+<!-- ============ 8 ============ -->
+<h2 id="s8"><span class="num">8.</span>Przekrój i dowód, że wynik jest maksymalny</h2>
+<div class="box tldr"><p><b>Przekrój</b> (S, T) dzieli wierzchołki na dwie grupy: S zawiera s, T zawiera t. <b>Pojemność</b> c(S, T) to suma przepustowości łuków idących <b>z S do T</b>. Łuków z T do S nie liczymy. Każda kropla z s do t musi kiedyś przekroczyć granicę S→T, więc <b>żaden przepływ nie jest większy od żadnego przekroju</b>.</p></div>
+<p><b>Twierdzenie (max-flow min-cut):</b> największy przepływ = najmniejsza pojemność przekroju.</p>
+<p>Gdy Edmonds-Karp kończy, BFS nie doszedł do t. Bierzemy S = wierzchołki, do których BFS doszedł w G<sub>f</sub> (w kodzie <code>reached</code>, potem <code>source_side</code>). Wtedy:</p>
+<ul>
+  <li>każdy łuk S → T jest <b>nasycony</b> (inaczej w G<sub>f</sub> byłby łuk dalej i BFS by nim poszedł),</li>
+  <li>każdy łuk T → S ma <b>f = 0</b> (inaczej w G<sub>f</sub> byłby łuk wsteczny do T).</li>
+</ul>
+<p>Czyli przez granicę płynie dokładnie c(S, T), więc |f| = c(S, T). Skoro przepływ dorównał przekrojowi, większego być nie może. Program to wypisuje: <code>Minimalny przekrój: S = {...}, c(S, T) = ... (= |f_max|)</code> (<code>cut_capacity</code>), a na rysunku wierzchołki S są zielone.</p>
+
+<div class="demo">
+  <p class="demo-title">Demo: zbuduj własny przekrój sieci ze slajdów. Kliknij wierzchołek, żeby przełożyć go między S i T.</p>
+  <div class="controls"><button id="cutMin" type="button">Pokaż minimalny</button><button id="cutReset" type="button">S = {s}</button></div>
+  <svg id="cutsvg"></svg>
+  <div class="legend"><span class="dot" style="--c:var(--green)">S</span><span class="dot" style="--c:var(--node)">T</span><span style="--c:var(--hl-cut)">łuki S → T (liczymy)</span><span style="--c:var(--empty)">pozostałe łuki</span></div>
+  <div class="info" id="cutinfo"></div>
+</div>
+
+<!-- ============ 9 ============ -->
+<h2 id="s9"><span class="num">9.</span>Mapa kodu</h2>
+<div class="tablewrap"><table>
+<tr><th>Funkcja</th><th>Plik</th><th>Co robi</th></tr>
+<tr><td><code>from_arcs</code></td><td>set4/task1</td><td>lista łuków (u, v, c) → <code>adj</code></td></tr>
+<tr><td><code>print_matrix</code></td><td>set1/task1</td><td>wypisuje macierz wierszami</td></tr>
+<tr><td><code>print_digraph_adj_list</code></td><td>set4/task1</td><td>wypisuje listę sąsiedztwa: <code>1. 2(10) 3(9)</code></td></tr>
+<tr><td><code>vertex_name</code>, <code>path_text</code></td><td>set5/task1</td><td>0 → „s”, n−1 → „t”, reszta od 2; ścieżka jako „s → 2 → t”</td></tr>
+<tr><td><code>random_layers</code></td><td>set5/task1</td><td>etap 1: warstwy, każda pośrednia ma 2..N wierzchołków</td></tr>
+<tr><td><code>connect_layers</code></td><td>set5/task1</td><td>etap 2: każdy wierzchołek dostaje wyjście do następnej i wejście z poprzedniej warstwy</td></tr>
+<tr><td><code>add_random_arcs</code></td><td>set5/task1</td><td>etap 3: 2N dodatkowych łuków (nie do s, nie z t, bez par u↔v)</td></tr>
+<tr><td><code>random_flow_network</code></td><td>set5/task1</td><td>etapy 1–3 + losowe przepustowości 1..10</td></tr>
+<tr><td><code>capacity_matrix</code></td><td>set5/task1</td><td>macierz C[u][v]</td></tr>
+<tr><td><code>layer_positions</code>, <code>draw_flow_network</code></td><td>set5/task1</td><td>rysunek warstwami; z <code>flow</code> etykiety f/c i kolory</td></tr>
+<tr><td><code>residual_network</code></td><td>set5/task2</td><td>sieć residualna: c − f w przód, f wstecz</td></tr>
+<tr><td><code>bfs_shortest_path</code></td><td>set5/task2</td><td>BFS w G<sub>f</sub>: (ścieżka albo None, zbiór osiągniętych)</td></tr>
+<tr><td><code>augment</code></td><td>set5/task2</td><td>powiększa przepływ wzdłuż ścieżki (dosyła albo cofa)</td></tr>
+<tr><td><code>edmonds_karp</code></td><td>set5/task2</td><td>główna pętla. Zwraca (flow, |f_max|, kroki, S przekroju)</td></tr>
+<tr><td><code>check_flow</code></td><td>set5/task2</td><td>sprawdza warunki przepustowości i zachowania</td></tr>
+<tr><td><code>flow_value</code>, <code>cut_capacity</code></td><td>set5/task2</td><td>|f| = suma z s; c(S, T) = suma łuków wychodzących z S</td></tr>
+</table></div>
+<p>Kolory na rysunku z zadania 2: <span style="color:var(--sat)"><b>czerwony</b></span> = łuk nasycony (f = c), <span style="color:var(--arc)"><b>niebieski</b></span> = coś płynie, <span style="color:var(--empty)"><b>szary</b></span> = f = 0, <b>zielone wierzchołki</b> = S minimalnego przekroju.</p>
+
+<!-- ============ 10 ============ -->
+<h2 id="s10"><span class="num">10.</span>Pytania, które mogą paść</h2>
+<details><summary>Czym różni się przepustowość od przepływu?</summary><p>Przepustowość c(u,v) to stała cecha łuku: ile <i>maksymalnie</i> się zmieści. Losujemy ją w zad. 1. Przepływ f(u,v) to ile <i>faktycznie</i> płynie i to liczy zad. 2. Zawsze 0 ≤ f ≤ c.</p></details>
+<details><summary>Jakie warunki musi spełniać przepływ?</summary><p>(1) Przepustowości: 0 ≤ f(u,v) ≤ c(u,v) na każdym łuku. (2) Zachowania: w każdym wierzchołku poza s i t suma wpływająca = suma wypływająca. Sprawdza to <code>check_flow</code> i wypisuje „OK”.</p></details>
+<details><summary>Dlaczego wartość przepływu liczymy tylko z łuków wychodzących z s?</summary><p>Do s nic nie wchodzi (tak budujemy sieć), więc „netto z s” = suma łuków z s. Z warunku zachowania nic nie ginie po drodze, więc tyle samo dochodzi do t. Można liczyć z dowolnej strony.</p></details>
+<details><summary>Co to jest sieć residualna i po co w niej łuki wsteczne?</summary><p>To sieć „możliwych zmian”. Łuk u→v z przepływem f/c daje u→v o wartości c−f (można dosłać) i v→u o wartości f (można cofnąć). Łuki wsteczne pozwalają naprawić wcześniejszy wybór ścieżki: nowa ścieżka przejmuje część starego przepływu i kieruje go gdzie indziej. Bez nich algorytm mógłby utknąć poniżej maksimum. Przykład: input_5, krok 6, fragment 5 → 2.</p></details>
+<details><summary>Czym Edmonds-Karp różni się od Forda-Fulkersona?</summary><p>Ford-Fulkerson to ogólna metoda: „szukaj ścieżki powiększającej, dopóki istnieje”. Nie mówi, jak szukać. Edmonds-Karp szuka BFS-em, więc zawsze bierze ścieżkę z najmniejszą liczbą łuków. Dzięki temu liczba kroków to O(V·E), a cały algorytm O(V·E²), niezależnie od wartości przepustowości.</p></details>
+<details><summary>Skąd wiadomo, że algorytm się kończy?</summary><p>Przepustowości są całkowite, więc każdy krok zwiększa |f| o co najmniej 1. |f| nie przekroczy pojemności żadnego przekroju (np. suma łuków z s), więc kroków jest skończenie wiele. Dla Edmondsa-Karpa jest też ograniczenie O(V·E), niezależne od wartości.</p></details>
+<details><summary>Skąd wiadomo, że wynik jest maksymalny?</summary><p>Z twierdzenia max-flow min-cut. Po ostatnim BFS bierzemy S = osiągnięte z s w G<sub>f</sub>. Łuki S→T są nasycone, a łuki T→S puste, więc |f| = c(S,T). Żaden przepływ nie przekroczy pojemności przekroju, więc większego nie ma. Program pokazuje to równanie na końcu.</p></details>
+<details><summary>Jak program znajduje minimalny przekrój?</summary><p>Za darmo, z ostatniego BFS-a. Gdy ścieżki nie ma, <code>bfs_shortest_path</code> zwraca zbiór wierzchołków, do których doszedł. To jest S. <code>cut_capacity</code> sumuje c łuków z S do reszty.</p></details>
+<details><summary>Jak <code>augment</code> wie, czy łuk na ścieżce jest „w przód”, czy wsteczny?</summary><p>Sprawdza <code>v in adj[u]</code>. Jeśli łuk u→v jest w oryginalnej sieci, to dosyłamy: <code>flow[u][v] += c_f(p)</code>. Jeśli nie, to w G<sub>f</sub> pojawił się on jako odwrotność łuku v→u, więc cofamy: <code>flow[v][u] -= c_f(p)</code>. To jest jednoznaczne tylko dlatego, że w sieci nie ma jednocześnie u→v i v→u.</p></details>
+<details><summary>Po co w <code>connect_layers</code> są dwie pętle?</summary><p>Pierwsza daje każdemu wierzchołkowi warstwy i łuk <i>wychodzący</i> do warstwy i+1. Druga daje każdemu wierzchołkowi warstwy i+1 łuk <i>wchodzący</i>, jeśli jeszcze go nie miał. Po obu każdy wierzchołek jest osiągalny z s i prowadzi do t. Nie ma „martwych” wierzchołków.</p></details>
+<details><summary>Dlaczego czasem nie da się dodać wszystkich 2N łuków?</summary><p>Kandydat musi spełniać wszystkie warunki: nie do s, nie z t, nie istnieje już u→v ani v→u. W małej sieci (mało wierzchołków na warstwę) takie pary mogą się skończyć. Wtedy <code>add_random_arcs</code> przerywa i program pisze „Uwaga: dało się dodać tylko …”.</p></details>
+<details><summary>Dlaczego dodatkowe łuki nie mogą wchodzić do s ani wychodzić z t?</summary><p>Tak definiujemy źródło i ujście: s tylko wysyła, t tylko odbiera. Taki łuk i tak nie zwiększyłby przepływu, a zepsułby liczenie |f| jako sumy łuków z s.</p></details>
+<details><summary>Czy maksymalny przepływ jest jednoznaczny?</summary><p>Jego <i>wartość</i> tak, |f_max| jest jedna. Ale <i>rozkład</i> na łukach może być różny: czasem tę samą wartość da się osiągnąć innymi drogami. Nasz program jest deterministyczny (BFS po posortowanych sąsiadach), więc dla tej samej sieci zawsze daje ten sam rozkład.</p></details>
+<details><summary>Co oznacza „najkrótsza ścieżka” w BFS – najmniejsza suma przepustowości?</summary><p>Nie. Liczy się tylko <b>liczba łuków</b>. Wagi nie grają roli przy wyborze ścieżki, służą tylko do policzenia c<sub>f</sub>(p) = minimum na ścieżce.</p></details>
+<details><summary>Jaki jest wynik dla przykładów?</summary><p>Slajdy: 3 ścieżki (5 + 7 + 1), |f_max| = 13, S = {s, 2, 3}, przekrój: 2→4 (5) + 3→5 (8) = 13. input_5: 6 ścieżek, |f_max| = 19, S = {s}, przekrój: 10 + 3 + 6 = 19. Sprawdź w symulatorze.</p></details>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs){if(attrs[k]!=null)e.setAttribute(k,attrs[k]);}if(parent)parent.appendChild(e);return e;}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---------- theme ---------- */
+$('themebtn').addEventListener('click',()=>{
+  const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme=dark?'light':'dark';
+});
+
+/* ---------- arrow markers ---------- */
+const defs=$('markers');
+['arc','sat','empty','resf','resb','plain','dim','new'].forEach(k=>{
+  const m=el('marker',{id:'m-'+k,viewBox:'0 0 10 10',refX:'10',refY:'5',markerWidth:'11',markerHeight:'11',markerUnits:'userSpaceOnUse',orient:'auto'},defs);
+  el('path',{d:'M0,0 L10,5 L0,10 z',class:'mk-'+k},m);
+});
+
+/* ---------- generic drawing ---------- */
+function toward(p,q,d){const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1;return[p[0]+dx/L*d,p[1]+dy/L*d];}
+function geom(p0,p2,rad,R,directed){
+  const dx=p2[0]-p0[0],dy=p2[1]-p0[1];
+  const c=[(p0[0]+p2[0])/2+rad*dy,(p0[1]+p2[1])/2-rad*dx];
+  const s=toward(p0,c,R),e=toward(p2,c,directed?R+1:R);
+  const t=0.5,a=(1-t)*(1-t),b=2*(1-t)*t,d=t*t;
+  return{d:`M${s[0].toFixed(1)},${s[1].toFixed(1)} Q${c[0].toFixed(1)},${c[1].toFixed(1)} ${e[0].toFixed(1)},${e[1].toFixed(1)}`,
+         lx:a*s[0]+b*c[0]+d*e[0],ly:a*s[1]+b*c[1]+d*e[1]};
+}
+/* spec: {width,height,nodes:[{v,x,y,label,cls,title}],arcs:[{u,v,label,cls,rad,hl}],directed,onNode,bg:fn(svg)} */
+function drawGraph(svg,spec){
+  svg.innerHTML='';
+  svg.setAttribute('viewBox',`0 0 ${spec.width} ${spec.height}`);
+  const R=spec.r||19,P={};
+  if(spec.bg)spec.bg(svg);
+  spec.nodes.forEach(n=>P[n.v]=[n.x,n.y]);
+  const gH=el('g',{},svg),gA=el('g',{},svg),gL=el('g',{},svg),gN=el('g',{},svg);
+  const directed=spec.directed!==false;
+  for(const a of spec.arcs){
+    const g=geom(P[a.u],P[a.v],a.rad||0,R,directed);
+    if(a.hl)el('path',{d:g.d,class:'hl hl-'+a.hl},gH);
+    el('path',{d:g.d,class:'e e-'+a.cls,'marker-end':directed?`url(#m-${a.cls})`:null},gA);
+    if(a.label!=null&&a.label!=='')el('text',{x:g.lx.toFixed(1),y:g.ly.toFixed(1),class:'elab'},gL).textContent=a.label;
+  }
+  for(const n of spec.nodes){
+    const g=el('g',{class:'n '+(n.cls||'')+(spec.onNode?' click':'')},gN);
+    el('circle',{cx:n.x,cy:n.y,r:R},g);
+    el('text',{x:n.x,y:n.y},g).textContent=n.label;
+    if(n.title)el('title',{},g).textContent=n.title;
+    if(spec.onNode)g.addEventListener('click',()=>spec.onNode(n.v));
+  }
+}
+
+/* ---------- networks ---------- */
+function fromArcs(n,arcs){const adj=Array.from({length:n},()=>({}));for(const [u,v,c] of arcs)adj[u-1][v-1]=c;return adj;}
+const nb=o=>Object.keys(o).map(Number).sort((a,b)=>a-b);
+const vname=(v,n)=>v===0?'s':v===n-1?'t':String(v+1);
+const NETS={
+  slides:{title:'Sieć ze slajdów (N = 2)',n:6,
+    arcs:[[1,2,10],[1,3,9],[2,4,5],[3,5,8],[4,6,9],[5,6,7],[5,2,4],[5,4,2],[3,2,6]],
+    layers:[[0],[1,2],[3,4],[5]],letters:{1:'a',2:'b',3:'c',4:'d'}},
+  input5:{title:'Wejście input_5 (N = 3)',n:11,
+    arcs:[[1,2,10],[1,3,3],[1,4,6],[2,3,8],[2,5,8],[2,6,6],[3,6,2],[3,7,10],[4,5,9],[4,7,1],
+          [6,5,1],[5,9,5],[6,10,7],[7,8,9],[9,7,8],[9,8,1],[8,11,7],[9,11,5],[10,11,7]],
+    layers:[[0],[1,2,3],[4,5,6],[7,8,9],[10]],letters:{1:'a',2:'b',3:'c',4:'d',5:'e',6:'f',7:'g',8:'h',9:'i'}},
+};
+for(const k in NETS)NETS[k].adj=fromArcs(NETS[k].n,NETS[k].arcs);
+
+function layout(layers){
+  const layerOf={},pos={};
+  const maxL=Math.max(...layers.map(l=>l.length));
+  const DX=165,DY=88,W=(layers.length-1)*DX+90,H=Math.max(maxL*DY+40,160);
+  layers.forEach((L,i)=>L.forEach((v,j)=>{layerOf[v]=i;pos[v]=[45+i*DX,H/2+(j-(L.length-1)/2)*DY];}));
+  return{layerOf,pos,W,H};
+}
+function radFor(u,v,layerOf,hasRev){
+  if(hasRev)return 0.22;
+  return Math.abs(layerOf[v]-layerOf[u])===1?0:0.3;
+}
+function nodeList(net,lay,clsFn){
+  const n=net.n;
+  return Array.from({length:n},(_,v)=>({v,x:lay.pos[v][0],y:lay.pos[v][1],label:vname(v,n),
+    cls:(v===0||v===n-1?'st ':'')+(clsFn?clsFn(v):''),
+    title:net.letters&&net.letters[v]?`na slajdach: ${net.letters[v]}`:null}));
+}
+function layerBg(lay,layers){return svg=>{layers.forEach((L,i)=>{const x=lay.pos[L[0]][0];
+  el('rect',{x:x-32,y:6,width:64,height:lay.H-12,rx:10,class:'layerbg'},svg);
+  el('text',{x:x,y:lay.H-1,class:'layerlab'},svg).textContent=i===0?'warstwa 0':i===layers.length-1?`warstwa ${i}`:`warstwa ${i}`;});};}
+
+/* ---------- Edmonds-Karp (port of task2_ford_fulkerson.py) ---------- */
+function residual(adj,flow){
+  const cf=adj.map(()=>({}));
+  adj.forEach((row,u)=>{for(const v of nb(row)){const c=row[v],f=flow[u][v];
+    if(c-f>0)cf[u][v]=(cf[u][v]||0)+c-f;
+    if(f>0)cf[v][u]=(cf[v][u]||0)+f;}});
+  return cf;
+}
+function bfs(g,s,t){
+  const parent=new Map([[s,null]]),queue=[s],order=[];
+  while(queue.length){const u=queue.shift();order.push(u);for(const v of nb(g[u]))if(!parent.has(v)){parent.set(v,u);queue.push(v);}}
+  const reached=new Set(parent.keys());
+  if(!parent.has(t))return{path:null,reached,order};
+  const path=[t];while(parent.get(path[path.length-1])!==null)path.push(parent.get(path[path.length-1]));
+  return{path:path.reverse(),reached,order};
+}
+const copyFlow=f=>f.map(r=>Object.assign({},r));
+const fval=(flow)=>Object.values(flow[0]).reduce((a,b)=>a+b,0);
+function edmondsKarp(adj){
+  const n=adj.length,s=0,t=n-1;
+  const flow=adj.map(r=>{const o={};for(const v in r)o[v]=0;return o;});
+  const frames=[{kind:'start',flow:copyFlow(flow)}],steps=[];
+  for(let guard=0;guard<10000;guard++){
+    const cf=residual(adj,flow),r=bfs(cf,s,t);
+    if(!r.path){frames.push({kind:'nopath',flow:copyFlow(flow),cf,reached:r.reached,order:r.order});
+      frames.push({kind:'end',flow:copyFlow(flow),reached:r.reached});break;}
+    const p=r.path,vals=[];for(let i=0;i+1<p.length;i++)vals.push(cf[p[i]][p[i+1]]);
+    const b=Math.min(...vals),k=steps.length+1;
+    frames.push({kind:'residual',flow:copyFlow(flow),cf,path:p,vals,b,k,order:r.order});
+    const ops=[];
+    for(let i=0;i+1<p.length;i++){const u=p[i],v=p[i+1];
+      if(v in adj[u]){flow[u][v]+=b;ops.push({u,v,fwd:true});}else{flow[v][u]-=b;ops.push({u,v,fwd:false});}}
+    steps.push({path:p,b,value:fval(flow),cancel:ops.some(o=>!o.fwd)});
+    frames.push({kind:'augment',flow:copyFlow(flow),path:p,b,k,ops,value:fval(flow)});
+  }
+  const last=frames[frames.length-1];
+  return{frames,steps,value:fval(last.flow),S:last.reached};
+}
+function checkFlow(adj,flow){
+  const n=adj.length,bal=new Array(n).fill(0),err=[];
+  adj.forEach((r,u)=>{for(const v of nb(r)){const f=flow[u][v];if(f<0||f>r[v])err.push(`${vname(u,n)}→${vname(v,n)}`);bal[u]-=f;bal[v]+=f;}});
+  for(let v=1;v<n-1;v++)if(bal[v]!==0)err.push(`wierzchołek ${vname(v,n)}`);
+  return err;
+}
+const cutCap=(adj,S)=>{let c=0;adj.forEach((r,u)=>{if(S.has(u))for(const v of nb(r))if(!S.has(v))c+=r[v];});return c;};
+window.__ek={edmondsKarp,NETS,cutCap}; // for debugging / verification
+
+/* ============ 1: digraph demo ============ */
+(function(){
+  const arcs=[[0,1,5],[0,2,3],[1,2,2],[2,3,4],[3,1,1]],n=4;
+  const P=[[90,70],[330,70],[90,250],[330,250]];
+  let sel=0;
+  function render(){
+    const dir=$('d1dir').checked;
+    const adj=Array.from({length:n},()=>({}));
+    arcs.forEach(([u,v,w])=>{adj[u][v]=w;if(!dir)adj[v][u]=w;});
+    const spec={width:420,height:320,directed:dir,onNode:v=>{sel=v;render();},
+      nodes:P.map((p,v)=>({v,x:p[0],y:p[1],label:String(v+1),cls:v===sel?'sel':''})),
+      arcs:arcs.map(([u,v,w])=>({u,v,label:w,cls:'plain',rad:0,
+        hl:dir?(u===sel?'out':v===sel?'in':null):(u===sel||v===sel?'out':null)}))};
+    drawGraph($('d1svg'),spec);
+    const outs=nb(adj[sel]);
+    const ins=dir?arcs.filter(a=>a[1]===sel).map(a=>a[0]):[];
+    const row=`{${outs.map(v=>`${v}: ${adj[sel][v]}`).join(', ')}}`;
+    const mat=Array.from({length:n},(_,u)=>Array.from({length:n},(_,v)=>adj[u][v]||0));
+    let h=`<b>Wierzchołek ${sel+1}</b> (w kodzie indeks ${sel}). `;
+    h+=dir?`deg⁺ = ${outs.length} (wychodzą do: ${outs.map(v=>v+1).join(', ')||'–'}), deg⁻ = ${ins.length} (wchodzą z: ${ins.map(v=>v+1).join(', ')||'–'}).`
+          :`stopień = ${outs.length} (sąsiedzi: ${outs.map(v=>v+1).join(', ')}). W grafie nieskierowanym każda krawędź siedzi w <i>obu</i> wierszach.`;
+    h+=`<br>Lista sąsiedztwa: <code>adj[${sel}] = ${row}</code>`;
+    h+=`<br>Macierz wag (jak <code>capacity_matrix</code>) – ${dir?'<b>niesymetryczna</b>':'<b>symetryczna</b>'}:<pre style="margin:.4em 0 0">`;
+    h+=mat.map((r,u)=>`${u===sel?'▶':' '} ${String(u+1).padStart(2)} | [${r.join(', ')}]`).join('\n')+'</pre>';
+    $('d1info').innerHTML=h;
+  }
+  $('d1dir').addEventListener('change',render);
+  render();
+})();
+
+/* ============ 3: BFS demo ============ */
+(function(){
+  const net=NETS.slides,lay=layout(net.layers),n=net.n,s=0,t=n-1,adj=net.adj;
+  const frames=[];
+  const parent=new Map([[s,null]]),queue=[s],done=new Set();
+  frames.push({cur:null,queue:[...queue],parent:new Map(parent),done:new Set(done),note:'Start: wkładamy <b>s</b> do kolejki i oznaczamy jako odwiedzony.'});
+  while(queue.length){
+    const u=queue.shift(),added=[],skipped=[];
+    for(const v of nb(adj[u])){if(!parent.has(v)){parent.set(v,u);queue.push(v);added.push(v);}else skipped.push(v);}
+    done.add(u);
+    let note=`Wyjmujemy <b>${vname(u,n)}</b> z przodu kolejki. Sąsiedzi (rosnąco): ${nb(adj[u]).map(v=>vname(v,n)).join(', ')||'brak'}. `;
+    note+=added.length?`Nowi: ${added.map(v=>`<b>${vname(v,n)}</b> (parent = ${vname(u,n)})`).join(', ')} → na koniec kolejki. `:'Nikogo nowego. ';
+    if(skipped.length)note+=`Już odwiedzeni (pomijamy): ${skipped.map(v=>vname(v,n)).join(', ')}.`;
+    frames.push({cur:u,queue:[...queue],parent:new Map(parent),done:new Set(done),note});
+  }
+  const path=[t];while(parent.get(path[path.length-1])!==null)path.push(parent.get(path[path.length-1]));path.reverse();
+  frames.push({cur:null,queue:[],parent:new Map(parent),done:new Set(done),path,
+    note:`Kolejka pusta, koniec. Ścieżkę odtwarzamy od t po rodzicach: ${[...path].reverse().map(v=>vname(v,n)).join(' ← ')}. Po odwróceniu: <b>${path.map(v=>vname(v,n)).join(' → ')}</b>, czyli 3 łuki. Krótszej nie ma.`});
+  let i=0;
+  function render(){
+    const F=frames[i],onPath=new Set();
+    if(F.path)for(let k=0;k+1<F.path.length;k++)onPath.add(F.path[k]+'-'+F.path[k+1]);
+    const arcs=[];
+    adj.forEach((r,u)=>{for(const v of nb(r)){const tree=F.parent.get(v)===u;
+      arcs.push({u,v,cls:'plain',rad:radFor(u,v,lay.layerOf,false),hl:onPath.has(u+'-'+v)?'path':tree?'out':null});}});
+    drawGraph($('bfssvg'),{width:lay.W,height:lay.H,arcs,bg:layerBg(lay,net.layers),
+      nodes:nodeList(net,lay,v=>v===F.cur?'cur':F.done.has(v)||F.parent.has(v)?(F.queue.includes(v)?'green queued':'green'):'')});
+    $('bfsinfo').innerHTML=`<div>${F.note}</div><div class="mono" style="margin-top:6px">kolejka: [ ${F.queue.map(v=>vname(v,n)).join(', ')} ]</div>`+
+      `<div class="mono">parent: ${[...F.parent].map(([v,p])=>`${vname(v,n)}←${p===null?'–':vname(p,n)}`).join('  ')}</div>`;
+    $('bfsPrev').disabled=i===0;$('bfsNext').disabled=i===frames.length-1;
+  }
+  $('bfsNext').onclick=()=>{if(i<frames.length-1){i++;render();}};
+  $('bfsPrev').onclick=()=>{if(i>0){i--;render();}};
+  $('bfsReset').onclick=()=>{i=0;render();};
+  render();
+})();
+
+/* ============ 6: residual mini demo ============ */
+(function(){
+  const C=10;
+  function render(){
+    const f=+$('resf').value;$('resfval').textContent=f;
+    const nodes=[{v:0,x:60,y:80,label:'u'},{v:1,x:300,y:80,label:'v'}];
+    drawGraph($('resG'),{width:360,height:160,nodes,arcs:[{u:0,v:1,label:`${f}/${C}`,cls:f===C?'sat':f>0?'arc':'empty',rad:0}]});
+    const arcs=[];
+    if(C-f>0)arcs.push({u:0,v:1,label:`c−f = ${C-f}`,cls:'resf',rad:f>0?0.28:0});
+    if(f>0)arcs.push({u:1,v:0,label:`f = ${f}`,cls:'resb',rad:C-f>0?0.28:0});
+    drawGraph($('resGf'),{width:360,height:160,nodes,arcs});
+  }
+  $('resf').addEventListener('input',render);render();
+})();
+
+/* ============ 7: EK stepper ============ */
+const EK={net:null,lay:null,run:null,i:0,selNode:null};
+function arcCls(f,c){return f===c?'sat':f>0?'arc':'empty';}
+function ekLoad(key,frameIdx){
+  const net=key==='gen'?GEN.asNet():NETS[key];
+  EK.net=net;EK.lay=layout(net.layers);EK.run=edmondsKarp(net.adj);EK.i=frameIdx||0;EK.selNode=null;EK.key=key;
+  $('ekNet').value=key;ekRender();
+}
+function ekRender(){
+  const {net,lay,run}=EK,F=run.frames[EK.i],n=net.n,adj=net.adj;
+  const onPath=new Set();
+  if(F.path)for(let k=0;k+1<F.path.length;k++)onPath.add(F.path[k]+'-'+F.path[k+1]);
+  const residualView=F.kind==='residual'||F.kind==='nopath';
+  const arcs=[];
+  if(residualView){
+    F.cf.forEach((r,u)=>{for(const v of nb(r)){const back=!(v in adj[u]);
+      arcs.push({u,v,label:r[v],cls:back?'resb':'resf',rad:radFor(u,v,lay.layerOf,u in F.cf[v]),hl:onPath.has(u+'-'+v)?'path':null});}});
+  }else{
+    const S=F.kind==='end'?F.reached:null;
+    adj.forEach((r,u)=>{for(const v of nb(r)){
+      let hl=null;
+      if(F.kind==='augment'){if(onPath.has(u+'-'+v)||onPath.has(v+'-'+u))hl='path';}
+      if(S&&S.has(u)&&!S.has(v))hl='cut';
+      arcs.push({u,v,label:`${F.flow[u][v]}/${r[v]}`,cls:arcCls(F.flow[u][v],r[v]),rad:radFor(u,v,lay.layerOf,false),hl});}});
+  }
+  const green=F.reached||null;
+  drawGraph($('eksvg'),{width:lay.W,height:lay.H,arcs,bg:layerBg(lay,net.layers),
+    onNode:residualView?null:v=>{EK.selNode=v;ekNodeInfo();},
+    nodes:nodeList(net,lay,v=>(green&&green.has(v)?'green ':'')+(v===EK.selNode&&!residualView?'sel':''))});
+  $('eklegend').innerHTML=residualView
+    ?'<span style="--c:var(--arc)">c − f (można dosłać)</span><span class="dash" style="--c:var(--back)">łuk wsteczny = f (można cofnąć)</span><span style="--c:var(--hl-path)">ścieżka z BFS</span><span class="dot" style="--c:var(--green)">osiągnięte z s</span>'
+    :'<span style="--c:var(--sat)">nasycony f = c</span><span style="--c:var(--arc)">0 &lt; f &lt; c</span><span style="--c:var(--empty)">f = 0</span><span style="--c:var(--hl-path)">zmienione w tym kroku</span><span style="--c:var(--hl-cut)">łuki przekroju S→T</span><span class="dot" style="--c:var(--green)">S</span>';
+  const N=x=>vname(x,n),P=p=>p.map(N).join(' → ');
+  let h='';
+  if(F.kind==='start')h=`<b>Start.</b> Przepływ zerowy na każdym łuku, |f| = 0. Etykiety to f/c. Kliknij wierzchołek, żeby sprawdzić warunek zachowania.`;
+  else if(F.kind==='residual'){
+    h=`<b>Krok ${F.k}, faza 1: sieć residualna G<sub>f</sub> i BFS.</b><br>Kolejność odwiedzin BFS: ${F.order.map(N).join(', ')}.<br>`+
+      `Najkrótsza ścieżka: <b>${P(F.path)}</b> (${F.path.length-1} łuków).<br>`+
+      `c<sub>f</sub> na kolejnych łukach: ${F.vals.join(', ')} → wąskie gardło <b>c<sub>f</sub>(p) = min = ${F.b}</b>.`;
+    const backs=[];for(let k=0;k+1<F.path.length;k++)if(!(F.path[k+1] in adj[F.path[k]]))backs.push(`${N(F.path[k])}→${N(F.path[k+1])}`);
+    if(backs.length)h+=`<br><span class="bad">Uwaga: ${backs.join(', ')} to łuk wsteczny</span>. Przechodząc nim, cofniemy przepływ.`;
+  }else if(F.kind==='augment'){
+    h=`<b>Krok ${F.k}, faza 2: powiększamy przepływ o ${F.b}</b> (<code>augment</code>):<ul>`+
+      F.ops.map(o=>o.fwd?`<li>${N(o.u)}→${N(o.v)} jest w G → <code>f(${N(o.u)},${N(o.v)}) += ${F.b}</code>, teraz ${F.flow[o.u][o.v]}/${adj[o.u][o.v]}</li>`
+                       :`<li>${N(o.u)}→${N(o.v)} <b>nie ma</b> w G (łuk wsteczny) → <code>f(${N(o.v)},${N(o.u)}) −= ${F.b}</code>, teraz ${F.flow[o.v][o.u]}/${adj[o.v][o.u]}</li>`).join('')+
+      `</ul>|f| = <b>${F.value}</b>.`;
+  }else if(F.kind==='nopath'){
+    h=`<b>BFS w G<sub>f</sub> nie dochodzi do t</b> (odwiedził tylko: ${F.order.map(N).join(', ')}). Ścieżki powiększającej nie ma → koniec pętli. Zielone wierzchołki to zbiór S do przekroju.`;
+  }else{
+    const S=F.reached,cutArcs=[];adj.forEach((r,u)=>{if(S.has(u))for(const v of nb(r))if(!S.has(v))cutArcs.push(`${N(u)}→${N(v)} (${r[v]})`);});
+    const err=checkFlow(adj,F.flow);
+    h=`<b>Wynik: |f_max| = ${run.value}.</b> Warunki przepływu: ${err.length?`<span class="bad">BŁĄD: ${err.join(', ')}</span>`:'<span class="ok">OK</span>'}.<br>`+
+      `Minimalny przekrój: S = {${[...S].sort((a,b)=>a-b).map(N).join(', ')}}, łuki S→T: ${cutArcs.join(' + ')} = <b>${cutCap(adj,S)}</b> = |f_max|. Wszystkie są czerwone (nasycone).`;
+  }
+  $('ekinfo').innerHTML=h;
+  $('ekPos').textContent=`${EK.i+1} / ${run.frames.length}`;
+  $('ekPrev').disabled=$('ekFirst').disabled=EK.i===0;
+  $('ekNext').disabled=$('ekLast').disabled=EK.i===run.frames.length-1;
+  // steps table
+  const curK=F.k||(F.kind==='nopath'||F.kind==='end'?run.steps.length+1:0);
+  let tb='<tr><th>#</th><th>ścieżka powiększająca (BFS)</th><th>c<sub>f</sub>(p)</th><th>|f| po kroku</th></tr>';
+  run.steps.forEach((st,j)=>{tb+=`<tr class="${curK===j+1?'now':''}"><td>${j+1}</td><td class="mono">${P(st.path)}${st.cancel?' <span class="bad">(cofanie)</span>':''}</td><td>${st.b}</td><td>${st.value}</td></tr>`;});
+  tb+=`<tr class="${curK===run.steps.length+1?'now':''}"><td>${run.steps.length+1}</td><td colspan="3">BFS: brak ścieżki → koniec, |f_max| = ${run.value}</td></tr>`;
+  $('ektable').innerHTML=tb;
+  ekNodeInfo();
+}
+function ekNodeInfo(){
+  const box=$('eknode'),F=EK.run.frames[EK.i];
+  const residualView=F.kind==='residual'||F.kind==='nopath';
+  if(EK.selNode==null||residualView){box.style.display='none';return;}
+  const v=EK.selNode,n=EK.net.n,adj=EK.net.adj,N=x=>vname(x,n);
+  const ins=[],outs=[];
+  adj.forEach((r,u)=>{if(v in r)ins.push([u,F.flow[u][v]]);});
+  for(const w of nb(adj[v]))outs.push([w,F.flow[v][w]]);
+  const si=ins.reduce((a,x)=>a+x[1],0),so=outs.reduce((a,x)=>a+x[1],0);
+  let h=`<b>Wierzchołek ${N(v)}</b>: wpływa ${ins.map(x=>`${x[1]} (z ${N(x[0])})`).join(' + ')||'0'} = <b>${si}</b>; wypływa ${outs.map(x=>`${x[1]} (do ${N(x[0])})`).join(' + ')||'0'} = <b>${so}</b>. `;
+  h+=v===0?'To źródło: to, co wypływa, to |f|.':v===n-1?'To ujście: to, co wpływa, to |f|.':(si===so?'<span class="ok">Zachowanie przepływu OK.</span>':'<span class="bad">Bilans się nie zgadza!</span>');
+  box.innerHTML=h;box.style.display='block';
+}
+$('ekNet').addEventListener('change',e=>ekLoad(e.target.value));
+$('ekNext').onclick=()=>{if(EK.i<EK.run.frames.length-1){EK.i++;ekRender();}};
+$('ekPrev').onclick=()=>{if(EK.i>0){EK.i--;ekRender();}};
+$('ekFirst').onclick=()=>{EK.i=0;ekRender();};
+$('ekLast').onclick=()=>{EK.i=EK.run.frames.length-1;ekRender();};
+$('jumpCancel').onclick=()=>{ekLoad('input5');const idx=EK.run.frames.findIndex(f=>f.kind==='residual'&&f.k===6);EK.i=idx;ekRender();$('ekdemo').scrollIntoView({behavior:'smooth'});};
+
+/* ============ 4: generator (port of task1_flow_network.py) ============ */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const choice=arr=>arr[Math.floor(Math.random()*arr.length)];
+const GEN={N:3,layers:null,stages:null,stage:0,extra:null,
+  asNet(){return{title:`Losowa sieć (N = ${this.N})`,n:this.n,adj:this.stages[3],layers:this.layers};}};
+function genBuild(N){
+  const layers=[[0]];let id=1;
+  for(let i=0;i<N;i++){const size=rnd(2,N);layers.push(Array.from({length:size},(_,j)=>id+j));id+=size;}
+  layers.push([id]);const n=id+1,s=0,t=n-1;
+  const adj=Array.from({length:n},()=>({}));
+  const st0=adj.map(r=>({...r}));
+  for(let i=0;i+1<layers.length;i++){const cur=layers[i],nxt=layers[i+1];
+    for(const u of cur)adj[u][choice(nxt)]=0;
+    for(const v of nxt)if(!cur.some(u=>v in adj[u]))adj[choice(cur)][v]=0;}
+  const st1=adj.map(r=>({...r}));
+  const extra=new Set();let added=0;
+  while(added<2*N){
+    const cand=[];
+    for(let u=0;u<n;u++)for(let v=0;v<n;v++)if(u!==v&&u!==t&&v!==s&&!(v in adj[u])&&!(u in adj[v]))cand.push([u,v]);
+    if(!cand.length)break;
+    const [u,v]=choice(cand);adj[u][v]=0;extra.add(u+'-'+v);added++;
+  }
+  const st2=adj.map(r=>({...r}));
+  for(let u=0;u<n;u++)for(const v in adj[u])adj[u][v]=rnd(1,10);
+  Object.assign(GEN,{N,n,layers,stages:[st0,st1,st2,adj],extra,added,stage:0});
+}
+function genRender(){
+  const k=GEN.stage,adjK=GEN.stages[k],n=GEN.n,N=x=>vname(x,n),lay=layout(GEN.layers);
+  const arcs=[];
+  adjK.forEach((r,u)=>{for(const v of nb(r)){const isExtra=GEN.extra.has(u+'-'+v);
+    arcs.push({u,v,label:k===3?r[v]:null,cls:k===3?'arc':(isExtra?'new':'plain'),rad:radFor(u,v,lay.layerOf,false)});}});
+  drawGraph($('gensvg'),{width:lay.W,height:lay.H,arcs,bg:layerBg(lay,GEN.layers),nodes:nodeList({n,letters:null},lay)});
+  const E=GEN.stages[k].reduce((a,r)=>a+Object.keys(r).length,0);
+  const texts=[
+    `<b>Etap 1/4: <code>random_layers(${GEN.N})</code>.</b> Warstwy: ${GEN.layers.map((L,i)=>`${i}: {${L.map(N).join(' ')}}`).join(';  ')}. Każda warstwa pośrednia ma losowo 2..${GEN.N} wierzchołków, razem n = ${n}. Łuków jeszcze nie ma.`,
+    `<b>Etap 2/4: <code>connect_layers</code>.</b> Każdy wierzchołek ma łuk do następnej warstwy, a każdy (oprócz s) ma łuk z poprzedniej. ${E} łuków. Już teraz każdy wierzchołek leży na jakiejś ścieżce s → t.`,
+    `<b>Etap 3/4: <code>add_random_arcs(adj, ${2*GEN.N})</code>.</b> Dodano ${GEN.added} z ${2*GEN.N} łuków (pomarańczowe). Zwróć uwagę: żaden nie wchodzi do s, żaden nie wychodzi z t, nie ma par u↔v. Mogą iść w obrębie warstwy albo do tyłu.${GEN.added<2*GEN.N?' <span class="bad">Zabrakło kandydatów, więc program wypisze ostrzeżenie.</span>':''}`,
+    `<b>Etap 4/4: przepustowości.</b> Każdy łuk dostał losowe c ∈ [1, 10]. Gotowe: tak wygląda wynik zadania 1. Teraz możesz policzyć dla niej maksymalny przepływ.`];
+  $('geninfo').innerHTML=texts[k];
+  // python-like output
+  const A=GEN.stages[3];
+  let out=`Wierzchołki: ${n} (s = 1, t = ${n}), łuki: ${A.reduce((a,r)=>a+Object.keys(r).length,0)}\nWarstwy:\n`;
+  GEN.layers.forEach((L,i)=>{out+=`  ${i}: ${L.map(N).join(' ')}\n`;});
+  out+=`\n--- Lista sąsiedztwa: v(c) ---\n`;
+  A.forEach((r,u)=>{out+=` ${String(u+1).padStart(3)}. ${nb(r).map(v=>`${v+1}(${r[v]})`).join(' ')}\n`;});
+  out+=`\n--- Macierz przepustowości ---\n`;
+  for(let u=0;u<n;u++)out+=` ${String(u+1).padStart(3)} | [${Array.from({length:n},(_,v)=>A[u][v]||0).join(', ')}]\n`;
+  $('genout').textContent=out+(k<3?'\n(pełny wynik po etapie 4)':'');
+  $('genPrev').disabled=k===0;$('genNext').disabled=k===3;
+}
+$('genNew').onclick=()=>{genBuild(+$('genN').value);genRender();$('ekNet').querySelector('option[value=gen]').disabled=false;};
+$('genN').onchange=$('genNew').onclick;
+$('genNext').onclick=()=>{if(GEN.stage<3){GEN.stage++;genRender();}};
+$('genPrev').onclick=()=>{if(GEN.stage>0){GEN.stage--;genRender();}};
+$('genToEK').onclick=()=>{GEN.stage=3;genRender();ekLoad('gen');$('ekdemo').scrollIntoView({behavior:'smooth'});};
+
+/* ============ 8: cut builder ============ */
+(function(){
+  const net=NETS.slides,lay=layout(net.layers),n=net.n,adj=net.adj;
+  let S=new Set([0]);
+  const all=[];for(let m=0;m<16;m++){const T=new Set([0]);[1,2,3,4].forEach((v,b)=>{if(m>>b&1)T.add(v);});all.push(cutCap(adj,T));}
+  const best=Math.min(...all);
+  function render(){
+    const arcs=[];
+    adj.forEach((r,u)=>{for(const v of nb(r)){const st=S.has(u)&&!S.has(v);
+      arcs.push({u,v,label:r[v],cls:st?'sat':'dim',rad:radFor(u,v,lay.layerOf,false),hl:st?'cut':null});}});
+    drawGraph($('cutsvg'),{width:lay.W,height:lay.H,arcs,bg:layerBg(lay,net.layers),
+      onNode:v=>{if(v===0||v===n-1)return;S.has(v)?S.delete(v):S.add(v);render();},
+      nodes:nodeList(net,lay,v=>S.has(v)?'green':'')});
+    const N=x=>vname(x,n),parts=[],back=[];
+    adj.forEach((r,u)=>{for(const v of nb(r)){if(S.has(u)&&!S.has(v))parts.push(`${N(u)}→${N(v)} (${r[v]})`);if(!S.has(u)&&S.has(v))back.push(`${N(u)}→${N(v)}`);}});
+    const c=cutCap(adj,S);
+    $('cutinfo').innerHTML=`S = {${[...S].sort((a,b)=>a-b).map(N).join(', ')}}, T = reszta.<br>c(S, T) = ${parts.join(' + ')} = <b>${c}</b>`+
+      (back.length?`<br>Łuki T → S (${back.join(', ')}) <b>nie</b> wchodzą do sumy.`:'')+
+      `<br>${c===best?`<span class="ok">To przekrój minimalny: ${best} = |f_max|.</span>`:`Najmniejszy z 16 możliwych przekrojów ma ${best}, tyle co maksymalny przepływ. Ten jest większy, więc nie ogranicza przepływu tak mocno.`}`;
+  }
+  $('cutMin').onclick=()=>{S=new Set([0,1,2]);render();};
+  $('cutReset').onclick=()=>{S=new Set([0]);render();};
+  render();
+})();
+
+genBuild(3);genRender();$('ekNet').querySelector('option[value=gen]').disabled=false;
+ekLoad('slides');
+})();
+</script>
+</body>
+</html>

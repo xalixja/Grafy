@@ -3,6 +3,8 @@ import importlib
 import pkgutil
 import sys
 
+import matplotlib.pyplot as plt
+
 import graphs
 
 
@@ -46,6 +48,10 @@ def main(argv):
         return 1
     try:
         task[1]()
+        # Tasks draw non-blocking (for the menu); a single task would exit and close its windows.
+        if plt.get_fignums():
+            print("\nZamknij okna z rysunkami, aby zakończyć.")
+            plt.show()
     except (KeyboardInterrupt, EOFError):
         print("\nKoniec programu.")
     return 0

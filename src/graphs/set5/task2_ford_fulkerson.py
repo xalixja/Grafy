@@ -10,6 +10,7 @@ from graphs.set5.task1_flow_network import (
     draw_flow_network,
     path_text,
     print_flow_network,
+    show_drawings,
     vertex_name,
 )
 
@@ -135,7 +136,8 @@ def print_flow(adj, flow):
 # ---------- demo ----------
 
 def demo():
-    """Network from task 1 (random or slide) -> Edmonds-Karp step by step -> drawing f/c + min cut."""
+    """Network from task 1 (random or slide) -> Edmonds-Karp step by step -> drawings before/after
+    (f/c + min cut), shown together at the end."""
     chosen = choose_network()
     if chosen is None:
         return
@@ -161,3 +163,4 @@ def demo():
 
     draw_flow_network(adj, layers, f"Maksymalny przepływ |f_max| = {value}  (f/c, zielone: S przekroju)",
                       flow=flow, source_side=source_side)
+    show_drawings()
